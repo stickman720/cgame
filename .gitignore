@@ -225,3 +225,9 @@ __marimo__/
 
 # Database
 *.db
+
+
+
+# AI
+*.diff
+*.patch
