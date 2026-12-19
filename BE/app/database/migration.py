@@ -31,6 +31,7 @@ tables = [
         country_id INTEGER NOT NULL,
         card_count INTEGER NOT NULL DEFAULT 0,
         building_count INTEGER NOT NULL DEFAULT 0,
+        neighbors JSON DEFAULT '[]',
         FOREIGN KEY (country_id) REFERENCES country(id) ON DELETE CASCADE
     );
     """,
