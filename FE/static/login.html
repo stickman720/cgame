@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>ورود به بازی</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700&display=swap">
+<link rel="stylesheet" href="/static/ui.css"></head>
+<body style="display:flex;align-items:center;justify-content:center;padding:16px">
+<div class="card"><h1>بازی استراتژی</h1><p class="s">با نام کاربری و رمز عبور وارد شو یا ثبت‌نام کن.</p>
+<div class="r"><input id="u" placeholder="نام کاربری" autocomplete="username" style="flex:1 1 100%"><input id="pw" type="password" placeholder="رمز عبور" autocomplete="current-password" style="flex:1 1 100%"></div>
+<div class="err" id="e"></div>
+<div class="r"><button class="go" id="l">ورود</button><button id="g">ثبت‌نام</button></div></div>
+<script>
+const $=i=>document.getElementById(i);
+async function go(p){$('e').textContent='';
+ const r=await fetch('/api/'+p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:$('u').value,password:$('pw').value})});
+ const j=await r.json().catch(()=>({}));
+ if(!r.ok){$('e').textContent=j.detail||'خطا';return}
+ location=j.role==='admin'?'/admin':'/play'}
+$('l').onclick=()=>go('login');$('g').onclick=()=>go('register');
+$('pw').onkeydown=e=>{if(e.key==='Enter')go('login')};
+</script></body></html>

@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>پنل ادمین</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700&display=swap">
+<link rel="stylesheet" href="/static/ui.css">
+<style>#us{position:fixed;inset:0;overflow:auto;padding:calc(env(safe-area-inset-top,0px) + 64px) 12px 12px;display:none}table{width:100%;max-width:760px;margin:auto;border-collapse:collapse;background:var(--bg);font-size:13px}th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:right}th{color:var(--mut);font-weight:400}#tb{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:8px;right:8px;display:flex;gap:6px;z-index:3;background:var(--bg);padding:6px;border:1px solid var(--line);border-radius:8px}#tb h1{flex:1;align-self:center;margin:0}#mi{position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);right:8px;width:240px}</style></head>
+<body><canvas id="c"></canvas>
+<div id="tb"><h1>پنل ادمین</h1><button id="tu">کاربران</button><button id="tm" class="on">نقشهٔ ادمین</button><button id="lo">خروج</button></div>
+<div id="us"><table><thead><tr><th>شناسه</th><th>نام کاربری</th><th>نقش</th><th>خانه‌ها</th><th>شهر</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="p" id="mi" style="top:auto"><div id="i">نقشه بدون مه است. یک خانه را بزن.</div><div class="r"><button id="zi">+</button><button id="zo">−</button></div></div>
+<script src="/static/map.js"></script>
+<script>
+const $=i=>document.getElementById(i);let map,D,cat={},tab='m';
+const api=async u=>{const r=await fetch(u);if(r.status===401||r.status===403){location='/';throw''}return r.json()};
+async function loadMap(){D=await api('/api/admin/map');cat={};D.buildings.forEach(b=>cat[b.id]=b);
+ if(!map){map=HexMap($('c'),{seed:D.seed});map.iconOf=id=>ICONS[cat[id]?.icon]||'🏠';map.onPick=(q,r)=>{map.sel=[q,r];info();map.draw()}}
+ map.owner.clear();D.tiles.forEach(([q,r,u,b])=>map.owner.set(key(q,r),[u,b]));map.cities=D.cities;map.draw();info()}
+function info(){if(!map.sel)return;const[q,r]=map.sel,o=map.owner.get(key(q,r));
+ $('i').innerHTML='مختصات: '+q+' ، '+r+'<br>زمین: '+T[map.terr(q,r)][1]+'<br>مالک: '+(o?D.players[o[0]]+' ('+o[0]+')':'—')+(o&&o[1]!=null?'<br>ساختمان: '+(cat[o[1]]?.name||''):'')}
+async function loadUsers(){const U=await api('/api/admin/users');$('rows').innerHTML='';
+ U.forEach(u=>{const tr=document.createElement('tr');tr.innerHTML='<td>'+u.uid+'</td><td>'+u.username+'</td><td>'+(u.role==='admin'?'ادمین':'کاربر')+'</td><td>'+u.hexes+'</td><td></td>';
+  if(u.city){const b=document.createElement('button');b.textContent='نمایش روی نقشه';b.onclick=()=>{show('m');map.center(...u.city)};tr.lastChild.appendChild(b)}$('rows').appendChild(tr)})}
+function show(t){tab=t;$('us').style.display=t==='u'?'block':'none';$('c').style.display=t==='m'?'block':'none';$('mi').style.display=t==='m'?'block':'none';
+ $('tu').classList.toggle('on',t==='u');$('tm').classList.toggle('on',t==='m');if(t==='u')loadUsers();else{loadMap().then(()=>map.resize())}}
+$('tu').onclick=()=>show('u');$('tm').onclick=()=>show('m');$('zi').onclick=()=>map.zoom(1.25);$('zo').onclick=()=>map.zoom(.8);
+$('lo').onclick=async()=>{await fetch('/api/logout',{method:'POST'});location='/'};
+show('m');setInterval(()=>{if(tab==='m')loadMap();else loadUsers()},8000);
+</script></body></html>

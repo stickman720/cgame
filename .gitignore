@@ -231,3 +231,6 @@ __marimo__/
 # AI
 *.diff
 *.patch
+
+# Game
+world_seed.txt
