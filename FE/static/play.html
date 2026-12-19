@@ -5,38 +5,27 @@
 <link rel="stylesheet" href="/static/ui.css"></head>
 <body><canvas id="c"></canvas>
 <div class="p"><h1 id="n"></h1><p class="s" id="u"></p>
-<div class="r"><button id="zi">+</button><button id="zo">−</button><button id="ct">مرکز شهر</button><button id="lo">خروج</button></div>
-<div id="i">یک خانه را انتخاب کن. برای ساختن، روی مرکز شهر بزن.</div></div>
-<div class="ov" id="ov"><div class="card"><h1>ساختمان‌ها</h1><p class="s">یکی را انتخاب کن، بعد خانهٔ خالی داخل مرزت را بزن. همسایه‌های آن خانه به مرزت اضافه می‌شوند.</p><div id="bl"></div><div class="r"><button id="cl">بستن</button></div></div></div>
+<div class="r"><button id="zi">+</button><button id="zo">−</button><button id="ct">مرکز کشور</button><button id="lo">خروج</button></div>
+<div id="i">روی یکی از شهرها کلیک کن.</div></div>
+<div id="city-menu-host"></div>
 <script src="/static/map.js"></script>
 <script>
-const $=i=>document.getElementById(i);let S,map,cat={},mine=new Set(),vis=new Set(),placing=null,note='';
-const api=async(u,b)=>{const r=await fetch(u,b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}:{});
- if(r.status===401){location='/';throw'';}const j=await r.json().catch(()=>({}));if(!r.ok)throw j.detail||'خطا';return j};
-async function load(first){S=await api('/api/game/state');cat={};S.buildings.forEach(b=>cat[b.id]=b);
+const $=i=>document.getElementById(i);let S,map,mine=new Set(),vis=new Set();
+const api=async(u,b)=>{const r=await fetch(u,{...(b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}:{}),credentials:'same-origin'});
+ if(r.status===401){location='/';throw new Error('نشست شما منقضی شده است.');}const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.detail||'خطا');return j};
+async function load(first=false){S=await api('/api/game/state');
  if(first){$('n').textContent=S.me.name;$('u').textContent='شناسه: '+S.me.uid;
-  map=HexMap($('c'),{seed:S.seed,vis:(q,r)=>vis.has(key(q,r))});map.iconOf=id=>ICONS[cat[id]?.icon]||'🏠';map.onPick=pick;map.center(...S.me.city)}
+  map=HexMap($('c'),{seed:S.seed,vis:(q,r)=>vis.has(key(q,r))});map.onPick=pick;map.center(...S.me.city)}
  map.owner.clear();mine.clear();vis.clear();
- for(const[q,r,u,b]of S.tiles){map.owner.set(key(q,r),[u,b]);if(u===S.me.uid){mine.add(key(q,r));
+ for(const[q,r,uid,cityId]of S.tiles){map.owner.set(key(q,r),[uid,cityId]);if(uid===S.me.uid){mine.add(key(q,r));
   for(let a=-2;a<=2;a++)for(let c=-2;c<=2;c++)if((Math.abs(a)+Math.abs(c)+Math.abs(a+c))/2<=2)vis.add(key(q+a,r+c))}}
- map.cities=S.cities;map.names=S.players;setHl();map.draw();info()}
-function setHl(){map.hl=new Set();if(placing)for(const k of mine){const[q,r]=k.split(',').map(Number),o=map.owner.get(k);
- if(o[1]==null&&!(q===S.me.city[0]&&r===S.me.city[1]))map.hl.add(k)}}
-function info(){const I=$('i');
- if(placing){I.innerHTML='ساخت «'+placing.name+'»: یکی از خانه‌های مشخص‌شده را بزن.<br><button id="x">لغو</button>'+(note?'<div class="err">'+note+'</div>':'');
-  $('x').onclick=()=>{placing=null;note='';setHl();map.draw();info()};return}
- if(!map.sel){I.textContent='یک خانه را انتخاب کن. برای ساختن، روی مرکز شهر بزن.';return}
- const[q,r]=map.sel,o=map.owner.get(key(q,r));
- I.innerHTML='مختصات: '+q+' ، '+r+'<br>زمین: '+T[map.terr(q,r)][1]+'<br>مالک: '+(o?S.players[o[0]]:'—')+(o&&o[1]!=null?'<br>ساختمان: '+(cat[o[1]]?.name||''):'')}
-function pick(q,r){note='';
- if(placing){if(!map.hl.has(key(q,r))){note='این خانه برای ساخت مناسب نیست.';info();return}
-  api('/api/game/build',{q,r,building_id:placing.id}).then(()=>{placing=null;load()}).catch(e=>{note=e;info()});return}
- map.sel=[q,r];if(q===S.me.city[0]&&r===S.me.city[1])menu();info();map.draw()}
-function menu(){$('bl').innerHTML='';S.buildings.forEach(b=>{const d=document.createElement('div');d.className='bl';
- d.innerHTML='<span>'+(ICONS[b.icon]||'🏠')+'</span><b>'+b.name+'</b>';const x=document.createElement('button');x.className='go';x.textContent='ساخت';
- x.onclick=()=>{placing=b;$('ov').classList.remove('show');setHl();map.draw();info()};d.appendChild(x);$('bl').appendChild(d)});$('ov').classList.add('show')}
-$('cl').onclick=()=>$('ov').classList.remove('show');
+ map.names=S.players;map.draw();info()}
+function info(){if(!map.sel){$('i').textContent='روی یکی از شهرها کلیک کن.';return}
+ const[q,r]=map.sel,tile=map.owner.get(key(q,r));$('i').textContent=`مختصات: ${q} ، ${r} · ${tile?'شناسه شهر: '+tile[1]:'هگز تصاحب‌نشده'}`}
+function pick(q,r,cityId){info();if(cityId)window.openCityMenu?.(cityId)}
+async function loadCityMenu(){const host=$('city-menu-host');host.innerHTML=await (await fetch('/static/city-menu.html')).text();
+ const script=document.createElement('script');script.src='/static/city-menu.js';document.body.appendChild(script)}
 $('zi').onclick=()=>map.zoom(1.25);$('zo').onclick=()=>map.zoom(.8);$('ct').onclick=()=>map.center(...S.me.city);
-$('lo').onclick=async()=>{await fetch('/api/logout',{method:'POST'});location='/'};
-load(true);setInterval(()=>{if(!placing&&!$('ov').classList.contains('show'))load()},6000);
+$('lo').onclick=async()=>{await fetch('/api/logout',{method:'POST',credentials:'same-origin'});location='/'};
+(async()=>{await loadCityMenu();await load(true);setInterval(()=>load().catch(console.error),10000)})().catch(console.error);
 </script></body></html>

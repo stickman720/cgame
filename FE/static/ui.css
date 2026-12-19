@@ -14,3 +14,18 @@ button.on,button.go{background:var(--acc);border-color:var(--acc);color:#fff}
 .ov.show{display:flex}.card{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:16px;width:100%;max-width:360px;max-height:80vh;overflow:auto}
 .bl{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.bl b{flex:1}.bl span{font-size:22px}
 .err{color:#e5484d;font-size:12px;min-height:18px}
+
+
+/* Independent city menu, loaded from city-menu.html */
+.city-menu-backdrop{position:fixed;inset:0;z-index:20;background:#0009;display:grid;place-items:center;padding:16px}
+.city-menu-backdrop[hidden]{display:none}
+.city-menu-panel{width:min(760px,100%);max-height:88vh;overflow:auto;background:#151d2d;color:#eef3ff;border:1px solid #35445e;border-radius:16px;padding:18px;box-shadow:0 18px 60px #0008}
+.city-menu-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;border-bottom:1px solid #35445e;padding-bottom:12px}
+.city-menu-header h2{margin:0}.city-menu-header p,.city-menu-status,.city-menu-empty{color:#aab8d0}
+.city-menu-header button{font-size:24px;line-height:1;border:0;background:#29364d;color:#fff;border-radius:8px;padding:4px 12px}
+.city-menu-status{padding:18px 4px}.city-menu-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:14px}
+.city-menu-grid section,.city-menu-build-form{background:#1d2940;border:1px solid #35445e;border-radius:10px;padding:12px}
+.city-menu-grid h3,.city-menu-build-form h3{margin:0 0 10px}.city-menu-row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #35445e}
+.city-menu-row:last-child{border-bottom:0}.city-menu-build-form{margin-top:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.city-menu-build-form[hidden]{display:none}.city-menu-build-form h3{width:100%}.city-menu-build-form select,.city-menu-build-form input{background:#101827;color:#fff;border:1px solid #52627c;border-radius:7px;padding:8px}
+.city-menu-build-form button{background:#3478d4;color:#fff;border:0;border-radius:7px;padding:9px 16px}

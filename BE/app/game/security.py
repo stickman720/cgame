@@ -1,31 +1,69 @@
-import os, random
-import bcrypt
+import os
+import random
+from datetime import datetime, timedelta, timezone
+
+import jwt
 from fastapi import Request, Depends, HTTPException
-from itsdangerous import URLSafeSerializer, BadSignature
 from sqlmodel import Session, select
 from app.database.database import get_session
 from app.game.tables import Profile
 
-ser = URLSafeSerializer(os.getenv("SECRET_KEY", "dev-secret-change-me"))
+JWT_SECRET = os.getenv("SECRET_KEY", "dev-secret-change-me")
+JWT_ALGORITHM = "HS256"
+JWT_EXPIRE_DAYS = 30
 
-def hash_pw(p): return bcrypt.hashpw(p.encode(), bcrypt.gensalt()).decode()
+
+def create_access_token(user_id: int) -> str:
+    now = datetime.now(timezone.utc)
+    payload = {
+        "sub": str(user_id),
+        "iat": now,
+        "exp": now + timedelta(days=JWT_EXPIRE_DAYS),
+    }
+    return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
+
+
+def hash_pw(password: str) -> str:
+    import bcrypt
+    return bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
+
 
 def new_uid(db):
     while True:
-        u = str(random.randint(100000, 999999))
-        if not db.exec(select(Profile).where(Profile.uid == u)).first(): return u
+        uid = str(random.randint(100000, 999999))
+        if not db.exec(select(Profile).where(Profile.uid == uid)).first():
+            return uid
+
+
+def _token_from_request(req: Request):
+    auth = req.headers.get("Authorization", "")
+    if auth.lower().startswith("bearer "):
+        return auth[7:].strip()
+    return req.cookies.get("access_token", "")
+
 
 def profile_of(req: Request, db: Session):
-    try: return db.get(Profile, ser.loads(req.cookies.get("sid", "")))
-    except BadSignature: return None
+    token = _token_from_request(req)
+    if not token:
+        return None
+    try:
+        payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
+        user_id = int(payload["sub"])
+        return db.get(Profile, user_id)
+    except (jwt.InvalidTokenError, KeyError, TypeError, ValueError):
+        return None
+
 
 def me(req: Request, db: Session = Depends(get_session)) -> Profile:
-    p = profile_of(req, db)
-    if not p: raise HTTPException(401, "وارد نشده‌اید")
-    return p
+    profile = profile_of(req, db)
+    if not profile:
+        raise HTTPException(401, "وارد نشده‌اید")
+    return profile
+
 
 def need(role):
-    def dep(p: Profile = Depends(me)):
-        if p.role != role: raise HTTPException(403, "دسترسی ندارید")
-        return p
+    def dep(profile: Profile = Depends(me)):
+        if profile.role != role:
+            raise HTTPException(403, "دسترسی ندارید")
+        return profile
     return dep

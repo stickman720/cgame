@@ -1,0 +1,22 @@
+<div class="city-menu-backdrop" id="city-menu-backdrop" hidden>
+  <section class="city-menu-panel" role="dialog" aria-modal="true" aria-labelledby="city-menu-title">
+    <header class="city-menu-header">
+      <div><h2 id="city-menu-title">شهر</h2><p id="city-menu-subtitle"></p></div>
+      <button type="button" id="city-menu-close" aria-label="بستن">×</button>
+    </header>
+    <div id="city-menu-status" class="city-menu-status">در حال دریافت اطلاعات شهر…</div>
+    <div id="city-menu-content" hidden>
+      <div class="city-menu-grid">
+        <section><h3>ساختمان‌ها</h3><div id="city-menu-buildings"></div></section>
+        <section><h3>منابع</h3><div id="city-menu-inventory"></div></section>
+        <section><h3>کارت‌ها</h3><div id="city-menu-cards"></div></section>
+      </div>
+      <section id="city-menu-build-form" class="city-menu-build-form" hidden>
+        <h3>ساخت ساختمان</h3>
+        <select id="city-menu-building-select"></select>
+        <input id="city-menu-building-amount" type="number" min="1" value="1">
+        <button type="button" id="city-menu-build-submit">ساخت</button>
+      </section>
+    </div>
+  </section>
+</div>

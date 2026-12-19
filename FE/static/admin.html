@@ -10,13 +10,13 @@
 <div class="p" id="mi" style="top:auto"><div id="i">نقشه بدون مه است. یک خانه را بزن.</div><div class="r"><button id="zi">+</button><button id="zo">−</button></div></div>
 <script src="/static/map.js"></script>
 <script>
-const $=i=>document.getElementById(i);let map,D,cat={},tab='m';
+const $=i=>document.getElementById(i);let map,D,tab='m';
 const api=async u=>{const r=await fetch(u);if(r.status===401||r.status===403){location='/';throw''}return r.json()};
-async function loadMap(){D=await api('/api/admin/map');cat={};D.buildings.forEach(b=>cat[b.id]=b);
- if(!map){map=HexMap($('c'),{seed:D.seed});map.iconOf=id=>ICONS[cat[id]?.icon]||'🏠';map.onPick=(q,r)=>{map.sel=[q,r];info();map.draw()}}
- map.owner.clear();D.tiles.forEach(([q,r,u,b])=>map.owner.set(key(q,r),[u,b]));map.cities=D.cities;map.draw();info()}
+async function loadMap(){D=await api('/api/admin/map');
+ if(!map){map=HexMap($('c'),{seed:D.seed});map.onPick=(q,r)=>{map.sel=[q,r];info();map.draw()}}
+ map.owner.clear();D.tiles.forEach(([q,r,u,cityId])=>map.owner.set(key(q,r),[u,cityId]));map.draw();info()}
 function info(){if(!map.sel)return;const[q,r]=map.sel,o=map.owner.get(key(q,r));
- $('i').innerHTML='مختصات: '+q+' ، '+r+'<br>زمین: '+T[map.terr(q,r)][1]+'<br>مالک: '+(o?D.players[o[0]]+' ('+o[0]+')':'—')+(o&&o[1]!=null?'<br>ساختمان: '+(cat[o[1]]?.name||''):'')}
+ $('i').innerHTML='مختصات: '+q+' ، '+r+'<br>زمین: '+T[map.terr(q,r)][1]+'<br>مالک: '+(o?D.players[o[0]]+' ('+o[0]+')':'—')+(o&&o[1]!=null?'<br>شناسه شهر: '+o[1]:'')}
 async function loadUsers(){const U=await api('/api/admin/users');$('rows').innerHTML='';
  U.forEach(u=>{const tr=document.createElement('tr');tr.innerHTML='<td>'+u.uid+'</td><td>'+u.username+'</td><td>'+(u.role==='admin'?'ادمین':'کاربر')+'</td><td>'+u.hexes+'</td><td></td>';
   if(u.city){const b=document.createElement('button');b.textContent='نمایش روی نقشه';b.onclick=()=>{show('m');map.center(...u.city)};tr.lastChild.appendChild(b)}$('rows').appendChild(tr)})}
