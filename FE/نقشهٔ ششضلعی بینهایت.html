@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>نقشهٔ شش‌ضلعی بی‌نهایت</title>
+<meta name="claude:search" content="نقشهٔ بازی استراتژی شش‌ضلعی شبیه سیویلایزیشن. نقشه بی‌نهایت و تولید تصادفی است، بازیکنان نزدیک هم ظاهر می‌شوند و هر بازیکن فقط اطراف مرز خودش را می‌بیند. هر شهر یک شش‌ضلعی مرکزی و شش همسایه دارد و مرز قابل گسترش است.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700&display=swap">
+<style>
+:root{--bg:#fbfaf7;--fg:#1d2330;--mut:#667085;--line:#d9d6cc;--acc:#b5532a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171c28;--fg:#e8eaf0;--mut:#98a2b3;--line:#2c3447;--acc:#e08a5e}}
+:root[data-theme="dark"]{--bg:#171c28;--fg:#e8eaf0;--mut:#98a2b3;--line:#2c3447;--acc:#e08a5e}
+*{box-sizing:inherit}
+html,body{height:100%;margin:0;background:#0a0f1c;font-family:Vazirmatn,Tahoma,sans-serif;color:var(--fg);overflow:hidden}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:#0a0f1c;z-index:10}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#p{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);right:8px;width:230px;max-height:calc(100% - 24px);overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:13px;line-height:1.6}
+h1{font-size:15px;margin:0 0 2px}
+.s{color:var(--mut);font-size:12px;margin:0 0 8px}
+button{font:inherit;font-size:12px;color:var(--fg);background:transparent;border:1px solid var(--line);border-radius:6px;padding:4px 8px;cursor:pointer}
+button:hover{border-color:var(--acc)}button:focus-visible{outline:2px solid var(--acc)}
+button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.r{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}
+.pl{display:flex;align-items:center;gap:5px}
+.d{width:10px;height:10px;border-radius:50%;display:inline-block}
+#i{border-top:1px solid var(--line);margin-top:8px;padding-top:8px;min-height:70px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="p">
+<h1>نقشهٔ شش‌ضلعی</h1>
+<p class="s">مرحلهٔ ۱: فقط نقشه. کشیدن = جابه‌جایی، چرخ = زوم.</p>
+<div class="r" id="pl"></div>
+<div class="r">
+<button id="add">+ بازیکن جدید</button>
+<button id="god">دید ادمین</button>
+<button id="nw">جهان جدید</button>
+</div>
+<div class="r">
+<button id="zi">+</button><button id="zo">−</button><button id="ct">مرکز شهر</button>
+</div>
+<div id="i">یک خانه را انتخاب کنید.</div>
+</div>
+<script>
+const cv=document.getElementById('c'),ctx=cv.getContext('2d'),R3=Math.sqrt(3);
+const DIRS=[[1,0],[0,1],[-1,1],[-1,0],[0,-1],[1,-1]];
+const COLS=['#e5484d','#3e8ef7','#f5b83d','#46b36b','#a45be0','#f07c3a','#27b5b0','#e05fa0'];
+const T={ocean:['#1b3763','اقیانوس'],sea:['#2c5f9e','دریا'],plain:['#86b25a','دشت'],forest:['#3f7a45','جنگل'],hill:['#a39560','تپه'],mtn:['#8c919b','کوه'],desert:['#dcc682','بیابان']};
+let seed,cache,owner,players,viewer,god=false,sel=null,s=26,cam={x:0,y:0},W,H,dpr;
+const key=(q,r)=>q+','+r;
+const dist=(a,b,c,d)=>{const x=a-c,y=b-d;return(Math.abs(x)+Math.abs(y)+Math.abs(x+y))/2};
+function h(x,y,z){let n=(Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(z,1274126177))|0;n=Math.imul(n^(n>>>13),1274126177);n^=n>>>16;return(n>>>0)/4294967296}
+function vn(x,y,z){const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi,u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf);const a=h(xi,yi,z),b=h(xi+1,yi,z),c=h(xi,yi+1,z),d=h(xi+1,yi+1,z);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v}
+const fbm=(x,y,z)=>(vn(x,y,z)+.5*vn(x*2,y*2,z+1)+.25*vn(x*4,y*4,z+2))/1.75;
+function terr(q,r){const k=key(q,r);let t=cache.get(k);if(t)return t;
+const x=(q+r/2)*.07,y=r*.0606,e=fbm(x,y,seed),m=fbm(x+50,y+50,seed+7);
+t=e<.37?'ocean':e<.44?'sea':e>.68?'mtn':e>.6?'hill':m<.36?'desert':m>.56?'forest':'plain';
+cache.set(k,t);return t}
+const water=(q,r)=>{const t=terr(q,r);return t==='ocean'||t==='sea'};
+function okSpot(q,r){if(water(q,r)||terr(q,r)==='mtn')return false;
+for(const[d,e]of DIRS)if(water(q+d,r+e))return false;
+for(const k of owner.keys()){const[a,b]=k.split(',').map(Number);if(dist(q,r,a,b)<=3)return false}return true}
+function claim(p,q,r){owner.set(key(q,r),p.id);for(let dq=-2;dq<=2;dq++)for(let dr=-2;dr<=2;dr++)if(dist(0,0,dq,dr)<=2)p.vis.add(key(q+dq,r+dr))}
+function spawn(){let base=players.length?players[Math.floor(Math.random()*players.length)].city:[0,0];
+const minD=players.length?6:0;
+for(let t=0;t<8000;t++){const mx=(players.length?10:6)+(t>>3),dq=Math.floor(Math.random()*(2*mx+1))-mx,dr=Math.floor(Math.random()*(2*mx+1))-mx,d=dist(0,0,dq,dr);
+if(d<minD||d>mx)continue;const q=base[0]+dq,r=base[1]+dr;if(!okSpot(q,r))continue;
+const id=players.length,p={id,name:'بازیکن '+(id+1),color:COLS[id%COLS.length],city:[q,r],vis:new Set()};
+players.push(p);claim(p,q,r);for(const[a,b]of DIRS)claim(p,q+a,r+b);return p}return null}
+function reset(){seed=Math.floor(Math.random()*1e9);cache=new Map();owner=new Map();players=[];sel=null;for(let i=0;i<3;i++)spawn();setViewer(0)}
+function setViewer(i){viewer=players[i];center();ui();draw()}
+function center(){const[q,r]=viewer.city;cam.x=R3*(q+r/2);cam.y=1.5*r}
+const vis=(q,r)=>god||viewer.vis.has(key(q,r));
+const canExpand=(q,r)=>!owner.has(key(q,r))&&vis(q,r)&&!water(q,r)&&DIRS.some(([a,b])=>owner.get(key(q+a,r+b))===viewer.id);
+function ui(){const L=document.getElementById('pl');L.innerHTML='';
+players.forEach((p,i)=>{const b=document.createElement('button');b.className='pl'+(p===viewer?' on':'');
+let n=0;for(const v of owner.values())if(v===p.id)n++;
+b.innerHTML='<span class="d" style="background:'+p.color+'"></span>'+p.name+' ('+n+')';b.onclick=()=>setViewer(i);L.appendChild(b)});
+const I=document.getElementById('i');
+if(!sel){I.textContent='یک خانه را انتخاب کنید.';return}
+const[q,r]=sel,k=key(q,r);let o=owner.get(k),t='';
+if(!vis(q,r)){I.textContent='این خانه زیر مه است.';return}
+t='مختصات: '+q+' ، '+r+'<br>زمین: '+T[terr(q,r)][1]+'<br>مالک: '+(o===undefined?'—':players[o].name);
+if(o!==undefined&&players[o].city[0]===q&&players[o].city[1]===r)t+='<br><b>مرکز شهر</b>';
+else if(o===viewer.id)t+='<br>خانهٔ ساخت‌وساز (ساختمان‌ها در مرحلهٔ بعد)';
+I.innerHTML=t;
+if(canExpand(q,r)){const b=document.createElement('button');b.textContent='گسترش مرز به این خانه';b.style.marginTop='6px';b.onclick=()=>{claim(viewer,q,r);ui();draw()};I.appendChild(document.createElement('br'));I.appendChild(b)}}
+function hexPath(x,y,z){ctx.beginPath();for(let i=0;i<6;i++){const a=(60*i-30)*Math.PI/180,px=x+z*Math.cos(a),py=y+z*Math.sin(a);i?ctx.lineTo(px,py):ctx.moveTo(px,py)}ctx.closePath()}
+const sx=(q,r)=>(R3*(q+r/2)-cam.x)*s+W/2,sy=r=>(1.5*r-cam.y)*s+H/2;
+function draw(){ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#0a0f1c';ctx.fillRect(0,0,W,H);
+const r0=Math.floor((cam.y-H/2/s)/1.5)-1,r1=Math.ceil((cam.y+H/2/s)/1.5)+1,edges=[];
+ctx.lineWidth=1;ctx.strokeStyle='rgba(0,0,0,.28)';ctx.textAlign='center';ctx.textBaseline='middle';
+for(let r=r0;r<=r1;r++){const q0=Math.floor((cam.x-W/2/s)/R3-r/2)-1,q1=Math.ceil((cam.x+W/2/s)/R3-r/2)+1;
+for(let q=q0;q<=q1;q++){if(!vis(q,r))continue;const x=sx(q,r),y=sy(r),t=terr(q,r),o=owner.get(key(q,r));
+hexPath(x,y,s);ctx.fillStyle=T[t][0];ctx.fill();
+if(o!==undefined){ctx.fillStyle=players[o].color+'66';ctx.fill();edges.push([q,r,o,x,y])}
+ctx.stroke();
+if(s>=20&&(t==='forest'||t==='mtn')){ctx.globalAlpha=.75;ctx.font=s*.8+'px sans-serif';ctx.fillText(t==='forest'?'🌲':'⛰️',x,y);ctx.globalAlpha=1}
+else if(o===undefined&&viewer&&canExpand(q,r)){ctx.fillStyle=viewer.color+'aa';ctx.beginPath();ctx.arc(x,y,s*.12,0,7);ctx.fill()}}}
+ctx.lineWidth=Math.max(2,s*.12);ctx.lineCap='round';
+for(const[q,r,o,x,y]of edges){ctx.strokeStyle=players[o].color;
+DIRS.forEach(([a,b],i)=>{if(owner.get(key(q+a,r+b))===o)return;
+const c1=(60*i-30)*Math.PI/180,c2=(60*(i+1)-30)*Math.PI/180;
+ctx.beginPath();ctx.moveTo(x+s*Math.cos(c1),y+s*Math.sin(c1));ctx.lineTo(x+s*Math.cos(c2),y+s*Math.sin(c2));ctx.stroke()})}
+for(const p of players){const[q,r]=p.city;if(!vis(q,r))continue;const x=sx(q,r),y=sy(r);
+ctx.fillStyle='#fffdf5';ctx.strokeStyle=p.color;ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(x,y,s*.52,0,7);ctx.fill();ctx.stroke();
+ctx.fillStyle='#000';ctx.font=s*.7+'px sans-serif';ctx.fillText('🏛️',x,y+1)}
+if(sel&&vis(sel[0],sel[1])){hexPath(sx(sel[0],sel[1]),sy(sel[1]),s);ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.stroke()}}
+function resize(){dpr=window.devicePixelRatio||1;W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;draw()}
+function pick(px,py){const wx=(px-W/2)/s+cam.x,wy=(py-H/2)/s+cam.y,r=wy/1.5,q=wx/R3-r/2;
+let x=q,z=r,y=-x-z,rx=Math.round(x),ry=Math.round(y),rz=Math.round(z);const dx=Math.abs(rx-x),dy=Math.abs(ry-y),dz=Math.abs(rz-z);
+if(dx>dy&&dx>dz)rx=-ry-rz;else if(dy>dz)ry=-rx-rz;else rz=-rx-ry;return[rx,rz]}
+let drag=null;
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,m:false}};
+cv.onpointermove=e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+if(Math.abs(dx)+Math.abs(dy)>4)drag.m=true;if(!drag.m)return;
+cam.x-=dx/s;cam.y-=dy/s;drag.x=e.clientX;drag.y=e.clientY;draw()};
+cv.onpointerup=e=>{if(drag&&!drag.m){sel=pick(e.clientX,e.clientY);ui();draw()}drag=null};
+function zoom(f){s=Math.min(70,Math.max(8,s*f));draw()}
+cv.onwheel=e=>{e.preventDefault();zoom(e.deltaY<0?1.12:.89)};
+document.getElementById('zi').onclick=()=>zoom(1.25);
+document.getElementById('zo').onclick=()=>zoom(.8);
+document.getElementById('ct').onclick=()=>{center();draw()};
+document.getElementById('add').onclick=()=>{const p=spawn();if(p)setViewer(p.id);else alert('جای مناسبی پیدا نشد.')};
+document.getElementById('god').onclick=function(){god=!god;this.classList.toggle('on',god);ui();draw()};
+document.getElementById('nw').onclick=()=>{reset()};
+addEventListener('resize',resize);
+reset();resize();
+</script>
+</body>
+</html>
