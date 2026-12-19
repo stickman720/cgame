@@ -8,9 +8,9 @@ tables = [
     """
     CREATE TABLE IF NOT EXISTS user (
         id INTEGER PRIMARY KEY,
-        username TEXT NOT NULL,
+        username TEXT NOT NULL UNIQUE,
         password_hash TEXT NOT NULL,
-        email TEXT
+        email TEXT NOT NULL UNIQUE
     );
     """,
 
@@ -18,7 +18,8 @@ tables = [
     CREATE TABLE IF NOT EXISTS country (
         id INTEGER PRIMARY KEY,
         user_id INTEGER NOT NULL,
-        name TEXT NOT NULL,
+        name TEXT NOT NULL UNIQUE,
+        flag TEXT NOT NULL,
         FOREIGN KEY (user_id) REFERENCES user(id) ON DELETE CASCADE
     );
     """,

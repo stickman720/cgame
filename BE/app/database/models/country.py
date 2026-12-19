@@ -11,3 +11,4 @@ class Country(SQLModel, table=True):
     name: str
 
     owner_id: int | None = Field(default=None , foreign_key="user.id")
+    flag:str = Field(default="")
