@@ -1,11 +1,7 @@
 
 from typing import Optional, TYPE_CHECKING
 from sqlmodel import SQLModel, Field, Relationship
-
-if TYPE_CHECKING:
-    from .country import Country
-    from .inventory import Inventory
-
+from sqlalchemy import Column, JSON, text
 
 class City(SQLModel, table=True):
     __tablename__ = "city"
@@ -20,28 +16,7 @@ class City(SQLModel, table=True):
 
     card_count: int = Field(default=0)
     building_count: int = Field(default=0)
-
-    up_neighbor: Optional[int] = Field(
-        default=None,
-        foreign_key="city.id"
-    )
-    down_neighbor: Optional[int] = Field(
-        default=None,
-        foreign_key="city.id"
-    )
-    left_neighbor: Optional[int] = Field(
-        default=None,
-        foreign_key="city.id"
-    )
-    right_neighbor: Optional[int] = Field(
-        default=None,
-        foreign_key="city.id"
-    )
-
-    country: Optional["Country"] = Relationship(
-        back_populates="cities"
-    )
-
-    inventory: list["Inventory"] = Relationship(
-        back_populates="city"
+    city_relation: list[int] = Field(
+        default=[],
+        sa_column=Column(JSON,server_default=text("'[]'"),nullable=False)
     )

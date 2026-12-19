@@ -1,9 +1,6 @@
 
 from typing import Optional, TYPE_CHECKING
-from sqlmodel import SQLModel, Field, Relationship
-
-if TYPE_CHECKING:
-    from .inventory import Inventory
+from sqlmodel import SQLModel, Field
 
 
 class Item(SQLModel, table=True):
@@ -13,6 +10,4 @@ class Item(SQLModel, table=True):
     name: str
     type: str
 
-    inventories: list["Inventory"] = Relationship(
-        back_populates="item"
-    )
+

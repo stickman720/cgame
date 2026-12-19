@@ -13,6 +13,3 @@ class User(SQLModel, table=True):
     password_hash: str
     email: Optional[str] = None
 
-    countries: list["Country"] = Relationship(
-        back_populates="owner"
-    )

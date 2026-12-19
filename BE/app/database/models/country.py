@@ -1,9 +1,6 @@
 from typing import Optional, TYPE_CHECKING
 from sqlmodel import SQLModel, Field, Relationship
 
-if TYPE_CHECKING:
-    from .user import User
-    from .city import City
 
 
 class Country(SQLModel, table=True):
@@ -13,10 +10,4 @@ class Country(SQLModel, table=True):
     user_id: int = Field(foreign_key="user.id", ondelete="CASCADE")
     name: str
 
-    owner: Optional["User"] = Relationship(
-        back_populates="countries"
-    )
-
-    cities: list["City"] = Relationship(
-        back_populates="country"
-    )
+    owner_id: int | None = Field(default=None , foreign_key="user.id")
